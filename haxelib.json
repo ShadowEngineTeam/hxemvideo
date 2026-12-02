@@ -10,9 +10,9 @@
 		"haxeflixel",
 		"video"
 	],
-	"description": "Video playback for OpenFL and HaxeFlixel on Emscripten, through the browser's video decoder. Keeps hxvlc's and hxCodec's classes.",
+	"description": "A Video playback for OpenFL and HaxeFlixel on Emscripten.",
 	"version": "1.0.0",
-	"releasenote": "Split from hxvlc.",
+	"releasenote": "",
 	"contributors": [
 		"ShadowEngineTeam"
 	],
