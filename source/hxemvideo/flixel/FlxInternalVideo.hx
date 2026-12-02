@@ -93,10 +93,8 @@ class FlxInternalVideo extends hxemvideo.openfl.Video
 	@:noCompletion
 	private function onFocusGained():Void
 	{
-		#if !mobile
 		if (!FlxG.autoPause)
 			return;
-		#end
 
 		if (resumeOnFocus)
 		{
@@ -109,10 +107,8 @@ class FlxInternalVideo extends hxemvideo.openfl.Video
 	@:noCompletion
 	private function onFocusLost():Void
 	{
-		#if !mobile
 		if (!FlxG.autoPause)
 			return;
-		#end
 
 		resumeOnFocus = isPlaying;
 

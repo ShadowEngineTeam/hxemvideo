@@ -143,10 +143,7 @@ class VideoHandler extends HxvlcVideo
 	private function update(?E:Event):Void
 	{
 		#if FLX_KEYBOARD
-		if (canSkip && (FlxG.keys.anyJustPressed(skipKeys) #if android || FlxG.android.justReleased.BACK #end) && _isPlaying && isDisplaying)
-			onVLCEndReached();
-		#elseif android
-		if (canSkip && FlxG.android.justReleased.BACK && _isPlaying && isDisplaying)
+		if (canSkip && FlxG.keys.anyJustPressed(skipKeys) && _isPlaying && isDisplaying)
 			onVLCEndReached();
 		#end
 

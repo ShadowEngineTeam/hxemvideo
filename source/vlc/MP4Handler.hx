@@ -78,8 +78,6 @@ class MP4Handler extends HxvlcVideo
 
 	private function checkFile(fileName:String):String
 	{
-		#if sys
-		#if !android
 		var pDir = "";
 		var appDir = Sys.getCwd();
 
@@ -91,12 +89,6 @@ class MP4Handler extends HxvlcVideo
 			return fullPath;
 
 		return fileName;
-		#else
-		return fileName;
-		#end
-		#else
-		return fileName;
-		#end
 	}
 
 	private function onVLCVideoReady():Void

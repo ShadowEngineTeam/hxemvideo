@@ -583,7 +583,7 @@ class Video extends Bitmap
 			event = untyped __cpp__('hxemvideo_event({0})', id);
 		}
 
-		if (bitmapData != null && bitmapData.__texture != null && bitmapData.__texture.__context.isBGFX)
+		if (bitmapData != null && bitmapData.__texture != null)
 		{
 			final texture:Float = bitmapData.__texture.__context.bgfx.getInternalTexture(bitmapData.__texture.__textureID);
 			final copied:Int = untyped __cpp__('hxemvideo_frame_gpu({0}, {1}, {2}, {3})', id, texture, bitmapData.width, bitmapData.height);
