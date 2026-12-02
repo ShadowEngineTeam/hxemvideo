@@ -27,9 +27,9 @@ class FlxVideo extends FlxInternalVideo
 	public var resizeMode(default, set):FlxAxes = FlxAxes.XY;
 
 	@:inheritDoc(hxemvideo.openfl.Video.new)
-	public function new(?instance:hxemvideo.impl.Instance, smoothing:Bool = true):Void
+	public function new(smoothing:Bool = true):Void
 	{
-		super(instance, smoothing);
+		super(smoothing);
 
 		onVideoFormatSetup.add(function():Void
 		{

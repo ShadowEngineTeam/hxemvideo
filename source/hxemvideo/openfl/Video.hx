@@ -5,10 +5,6 @@ import haxe.Int64;
 import haxe.io.Bytes;
 import haxe.io.BytesData;
 
-import hxemvideo.impl.Instance;
-import hxemvideo.impl.Media;
-import hxemvideo.impl.Stats;
-import hxemvideo.impl.TrackDescription;
 import hxemvideo.openfl.Location;
 
 import lime.app.Event;
@@ -260,9 +256,6 @@ class Video extends Bitmap
 	/** Duration of the media in milliseconds. */
 	public var duration(get, never):Int64;
 
-	/** Statistics related to the media, which the browser does not provide. */
-	public var stats(get, never):Null<Stats>;
-
 	/** Indicates whether the media is currently playing. */
 	public var isPlaying(get, never):Bool;
 
@@ -344,23 +337,14 @@ class Video extends Bitmap
 	/** Event triggered when the length changes. */
 	public var onLengthChanged(default, null):Event<Int64->Void> = new Event<Int64->Void>();
 
-	/** Event triggered when the media changes. */
-	public var onMediaChanged(default, null):Event<Media->Void> = new Event<Media->Void>();
-
 	/** Event triggered when the media metadata changes. */
 	public var onMediaMetaChanged(default, null):Event<Int->Void> = new Event<Int->Void>();
 
 	/** Event triggered when the media is parsed. */
 	public var onMediaParsedChanged(default, null):Event<Int->Void> = new Event<Int->Void>();
 
-	/** Event triggered when a media sub-item is added. */
-	public var onMediaSubItemAdded(default, null):Event<Media->Void> = new Event<Media->Void>();
-
 	/** Event triggered when the duration of the media changes. */
 	public var onMediaDurationChanged(default, null):Event<Int64->Void> = new Event<Int64->Void>();
-
-	/** Event triggered when a media sub-item tree is added. */
-	public var onMediaSubItemTreeAdded(default, null):Event<Media->Void> = new Event<Media->Void>();
 
 	/** Event triggered when the format setup is initialized. */
 	@:deprecated("onFormatSetup is deprecated, use onVideoFormatSetup instead")
@@ -390,10 +374,9 @@ class Video extends Bitmap
 	/**
 	 * Initializes a Video object.
 	 *
-	 * @param instance Unused on the web.
 	 * @param smoothing Whether or not the object is smoothed when scaled.
 	 */
-	public function new(?instance:Instance, smoothing:Bool = true):Void
+	public function new(smoothing:Bool = true):Void
 	{
 		super(new BitmapData(1, 1, true, 0x000000), NEVER, smoothing);
 
@@ -477,24 +460,6 @@ class Video extends Bitmap
 	public function addSlave(type:Int, location:String, select:Bool):Bool
 	{
 		return false;
-	}
-
-	/** Track descriptions are not available on the web. */
-	public function getVideoDescription():Array<TrackDescription>
-	{
-		return [];
-	}
-
-	/** Track descriptions are not available on the web. */
-	public function getAudioDescription():Array<TrackDescription>
-	{
-		return [];
-	}
-
-	/** Track descriptions are not available on the web. */
-	public function getSpuDescription():Array<TrackDescription>
-	{
-		return [];
 	}
 
 	/**
@@ -695,12 +660,6 @@ class Video extends Bitmap
 	private function get_mrl():Null<String>
 	{
 		return currentMrl;
-	}
-
-	@:noCompletion
-	private function get_stats():Null<Stats>
-	{
-		return null;
 	}
 
 	@:noCompletion

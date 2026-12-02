@@ -1,3 +1,6 @@
 package hxvlc.impl;
 
-typedef Media = hxemvideo.impl.Media;
+class Media
+{
+	public function destroy():Void {}
+}

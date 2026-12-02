@@ -1,6 +1,6 @@
 package hxvlc.util;
 
-import hxemvideo.impl.Instance;
+import hxvlc.impl.Instance;
 
 class Handle
 {

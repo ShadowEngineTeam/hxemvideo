@@ -1,3 +1,8 @@
 package hxvlc.impl;
 
-typedef Instance = hxemvideo.impl.Instance;
+class Instance
+{
+	public function new(?options:Array<String>):Void {}
+
+	public function destroy():Void {}
+}
