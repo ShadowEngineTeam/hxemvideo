@@ -1,0 +1,21 @@
+{
+	"name": "hxemvideo",
+	"url": "https://github.com/ShadowEngineTeam/hxemvideo",
+	"license": "MIT",
+	"tags": [
+		"cpp",
+		"emscripten",
+		"webassembly",
+		"openfl",
+		"haxeflixel",
+		"video"
+	],
+	"description": "Video playback for OpenFL and HaxeFlixel on Emscripten, through the browser's video decoder. Keeps hxvlc's and hxCodec's classes.",
+	"version": "1.0.0",
+	"releasenote": "Split from hxvlc.",
+	"contributors": [
+		"ShadowEngineTeam"
+	],
+	"classPath": "source",
+	"dependencies": {}
+}
