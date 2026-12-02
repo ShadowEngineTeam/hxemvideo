@@ -17,7 +17,7 @@ class FlxInternalVideo extends hxemvideo.openfl.Video
 	private var resumeOnFocus:Bool = false;
 
 	@:inheritDoc(hxemvideo.openfl.Video.load)
-	public override function load(location:hxemvideo.openfl.Location, ?options:Array<String>):Bool
+	public override function load(location:hxemvideo.util.typeLimit.OneOfTwo<String, haxe.io.Bytes>, ?options:Array<String>):Bool
 	{
 		final loaded:Bool = super.load(location, options);
 
@@ -44,7 +44,7 @@ class FlxInternalVideo extends hxemvideo.openfl.Video
 	}
 
 	@:inheritDoc(hxemvideo.openfl.Video.precache)
-	public override function precache(location:hxemvideo.openfl.Location, ?options:Array<String>):Bool
+	public override function precache(location:hxemvideo.util.typeLimit.OneOfTwo<String, haxe.io.Bytes>, ?options:Array<String>):Bool
 	{
 		final loaded:Bool = super.precache(location, options);
 

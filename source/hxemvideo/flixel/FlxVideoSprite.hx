@@ -62,40 +62,15 @@ class FlxVideoSprite extends FlxSprite
 	}
 
 	@:inheritDoc(hxemvideo.openfl.Video.load)
-	public function load(location:hxemvideo.openfl.Location, ?options:Array<String>):Bool
+	public function load(location:hxemvideo.util.typeLimit.OneOfTwo<String, haxe.io.Bytes>, ?options:Array<String>):Bool
 	{
 		return bitmap != null ? bitmap.load(location, options) : false;
 	}
 
 	@:inheritDoc(hxemvideo.openfl.Video.precache)
-	public function precache(location:hxemvideo.openfl.Location, ?options:Array<String>):Bool
+	public function precache(location:hxemvideo.util.typeLimit.OneOfTwo<String, haxe.io.Bytes>, ?options:Array<String>):Bool
 	{
 		return bitmap != null ? bitmap.precache(location, options) : false;
-	}
-
-	@:inheritDoc(hxemvideo.openfl.Video.loadFromSubItem)
-	public function loadFromSubItem(index:Int, ?options:Array<String>):Bool
-	{
-		return bitmap != null ? bitmap.loadFromSubItem(index, options) : false;
-	}
-
-	@:inheritDoc(hxemvideo.openfl.Video.parseWithOptions)
-	public function parseWithOptions(parse_flag:Int, timeout:Int):Bool
-	{
-		return bitmap != null ? bitmap.parseWithOptions(parse_flag, timeout) : false;
-	}
-
-	@:inheritDoc(hxemvideo.openfl.Video.parseStop)
-	public function parseStop():Void
-	{
-		if (bitmap != null)
-			bitmap.parseStop();
-	}
-
-	@:inheritDoc(hxemvideo.openfl.Video.addSlave)
-	public function addSlave(type:Int, location:String, select:Bool):Bool
-	{
-		return bitmap != null ? bitmap.addSlave(type, location, select) : false;
 	}
 
 	@:inheritDoc(hxemvideo.openfl.Video.play)

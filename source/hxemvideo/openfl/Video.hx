@@ -5,7 +5,7 @@ import haxe.Int64;
 import haxe.io.Bytes;
 import haxe.io.BytesData;
 
-import hxemvideo.openfl.Location;
+import hxemvideo.util.typeLimit.OneOfTwo;
 
 import lime.app.Event;
 import lime.utils.UInt8Array;
@@ -227,6 +227,7 @@ EM_JS(void, hxemvideo_set, (int id, int what, double value), {
 		case 0: if (video.readyState > 0) video.currentTime = value / 1000; break;
 		case 2: video.playbackRate = value; break;
 		case 5: video.volume = Math.min(Math.max(value, 0), 1); break;
+		case 6: video.loop = value != 0; break;
 	}
 });
 
@@ -277,24 +278,6 @@ class Video extends Bitmap
 	/** Indicates whether seeking is supported. */
 	public var isSeekable(get, never):Bool;
 
-	/** Total number of available video tracks. */
-	public var videoTrackCount(get, never):Int;
-
-	/** Selected video track. */
-	public var videoTrack(get, set):Int;
-
-	/** Total number of available audio tracks. */
-	public var audioTrackCount(get, never):Int;
-
-	/** Selected audio track. */
-	public var audioTrack(get, set):Int;
-
-	/** Total number of available subtitle tracks. */
-	public var spuTrackCount(get, never):Int;
-
-	/** Selected subtitle track. */
-	public var spuTrack(get, set):Int;
-
 	/** Event triggered when the media is opening. */
 	public var onOpening(default, null):Event<Void->Void> = new Event<Void->Void>();
 
@@ -313,21 +296,6 @@ class Video extends Bitmap
 	/** Event triggered when an error occurs. */
 	public var onEncounteredError(default, null):Event<String->Void> = new Event<String->Void>();
 
-	/** Event triggered when a new elementary stream is added. */
-	public var onESAdded(default, null):Event<Int->Int->Void> = new Event<Int->Int->Void>();
-
-	/** Event triggered when an elementary stream is deleted. */
-	public var onESDeleted(default, null):Event<Int->Int->Void> = new Event<Int->Int->Void>();
-
-	/** Event triggered when an elementary stream is selected. */
-	public var onESSelected(default, null):Event<Int->Int->Void> = new Event<Int->Int->Void>();
-
-	/** Event triggered when the media player is corked. */
-	public var onCorked(default, null):Event<Void->Void> = new Event<Void->Void>();
-
-	/** Event triggered when the media player is uncorked. */
-	public var onUncorked(default, null):Event<Void->Void> = new Event<Void->Void>();
-
 	/** Event triggered when the time changes. */
 	public var onTimeChanged(default, null):Event<Int64->Void> = new Event<Int64->Void>();
 
@@ -336,12 +304,6 @@ class Video extends Bitmap
 
 	/** Event triggered when the length changes. */
 	public var onLengthChanged(default, null):Event<Int64->Void> = new Event<Int64->Void>();
-
-	/** Event triggered when the media metadata changes. */
-	public var onMediaMetaChanged(default, null):Event<Int->Void> = new Event<Int->Void>();
-
-	/** Event triggered when the media is parsed. */
-	public var onMediaParsedChanged(default, null):Event<Int->Void> = new Event<Int->Void>();
 
 	/** Event triggered when the duration of the media changes. */
 	public var onMediaDurationChanged(default, null):Event<Int64->Void> = new Event<Int64->Void>();
@@ -352,9 +314,6 @@ class Video extends Bitmap
 
 	/** Event triggered when the video format setup is initialized. */
 	public var onVideoFormatSetup(default, null):Event<Void->Void> = new Event<Void->Void>();
-
-	/** Event triggered when the audio format setup is initialized. */
-	public var onAudioFormatSetup(default, null):Event<Void->Void> = new Event<Void->Void>();
 
 	@:noCompletion
 	private var id:Int;
@@ -389,13 +348,26 @@ class Video extends Bitmap
 	 * Loads a media from the specified location.
 	 *
 	 * @param location The location of the media file or stream.
-	 * @param options Unused on the web.
+	 * @param options VLC style options, only `input-repeat` is used: above 0 loops the media.
 	 * @return `true` if the media was loaded successfully, `false` otherwise.
 	 */
-	public function load(location:Location, ?options:Array<String>):Bool
+	public function load(location:OneOfTwo<String, Bytes>, ?options:Array<String>):Bool
 	{
 		if (location == null)
 			return false;
+
+		var repeat:Int = 0;
+
+		if (options != null)
+		{
+			for (option in options)
+			{
+				if (option.startsWith('input-repeat='))
+					repeat = Std.parseInt(option.substr(13)) ?? 0;
+			}
+		}
+
+		setNumber(6, repeat > 0 ? 1 : 0);
 
 		if ((location is Bytes))
 		{
@@ -433,33 +405,12 @@ class Video extends Bitmap
 	 * Loads a media and gets it ready to play, paused.
 	 *
 	 * @param location The location of the media file or stream.
-	 * @param options Unused on the web.
+	 * @param options VLC style options, only `input-repeat` is used: above 0 loops the media.
 	 * @return `true` if the media was loaded successfully, `false` otherwise.
 	 */
-	public function precache(location:Location, ?options:Array<String>):Bool
+	public function precache(location:OneOfTwo<String, Bytes>, ?options:Array<String>):Bool
 	{
 		return load(location, options);
-	}
-
-	/** Sub-items are not available on the web. */
-	public function loadFromSubItem(index:Int, ?options:Array<String>):Bool
-	{
-		return false;
-	}
-
-	/** Parsing is not available on the web. */
-	public function parseWithOptions(parse_flag:Int, timeout:Int):Bool
-	{
-		return false;
-	}
-
-	/** Parsing is not available on the web. */
-	public function parseStop():Void {}
-
-	/** Slaves are not available on the web. */
-	public function addSlave(type:Int, location:String, select:Bool):Bool
-	{
-		return false;
 	}
 
 	/**
@@ -499,21 +450,6 @@ class Video extends Bitmap
 			pause();
 		else
 			resume();
-	}
-
-	/** Metadata is not available on the web. */
-	public function getMeta(e_meta:Int):Null<String>
-	{
-		return null;
-	}
-
-	/** Metadata is not available on the web. */
-	public function setMeta(e_meta:Int, value:String):Void {}
-
-	/** Metadata is not available on the web. */
-	public function saveMeta():Bool
-	{
-		return false;
 	}
 
 	/** Frees the memory that is used to store the Video object. */
@@ -747,58 +683,5 @@ class Video extends Bitmap
 		return getNumber(4) != 0;
 	}
 
-	@:noCompletion
-	private function get_videoTrackCount():Int
-	{
-		return 1;
-	}
-
-	@:noCompletion
-	private function get_videoTrack():Int
-	{
-		return 0;
-	}
-
-	@:noCompletion
-	private function set_videoTrack(value:Int):Int
-	{
-		return value;
-	}
-
-	@:noCompletion
-	private function get_audioTrackCount():Int
-	{
-		return 1;
-	}
-
-	@:noCompletion
-	private function get_audioTrack():Int
-	{
-		return 0;
-	}
-
-	@:noCompletion
-	private function set_audioTrack(value:Int):Int
-	{
-		return value;
-	}
-
-	@:noCompletion
-	private function get_spuTrackCount():Int
-	{
-		return 0;
-	}
-
-	@:noCompletion
-	private function get_spuTrack():Int
-	{
-		return -1;
-	}
-
-	@:noCompletion
-	private function set_spuTrack(value:Int):Int
-	{
-		return value;
-	}
 }
 #end
