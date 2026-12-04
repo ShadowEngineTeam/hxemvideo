@@ -310,10 +310,14 @@ class Video extends Bitmap
 
 	/** Event triggered when the format setup is initialized. */
 	@:deprecated("onFormatSetup is deprecated, use onVideoFormatSetup instead")
-	public var onFormatSetup(default, null):Event<Void->Void> = new Event<Void->Void>();
+	public var onFormatSetup(get, never):Event<Void->Void>;
 
 	/** Event triggered when the video format setup is initialized. */
 	public var onVideoFormatSetup(default, null):Event<Void->Void> = new Event<Void->Void>();
+
+	@:noCompletion
+	private inline function get_onFormatSetup():Event<Void->Void>
+		return onVideoFormatSetup;
 
 	@:noCompletion
 	private var id:Int;
@@ -572,8 +576,6 @@ class Video extends Bitmap
 		pixelsArray = UInt8Array.fromBytes(pixels);
 
 		onVideoFormatSetup.dispatch();
-
-		onFormatSetup.dispatch();
 	}
 
 	@:noCompletion
