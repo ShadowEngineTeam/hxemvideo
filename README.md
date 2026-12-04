@@ -4,10 +4,6 @@
 
 A Haxe/[OpenFL](https://www.openfl.org) library for video playback on Emscripten, using the browser's own video decoder.
 
-### Supported Platforms
-
-- **Emscripten** (WebAssembly)
-
 ### Installation
 
 You can install it through `Git`
