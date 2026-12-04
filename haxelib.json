@@ -10,11 +10,12 @@
 		"haxeflixel",
 		"video"
 	],
-	"description": "A Video playback for OpenFL and HaxeFlixel on Emscripten.",
+	"description": "A Haxe/OpenFL library for video playback on Emscripten",
 	"version": "1.0.0",
 	"releasenote": "",
 	"contributors": [
-		"ShadowEngineTeam"
+		"ShadowEngineTeam",
+		"HomuHomu833"
 	],
 	"classPath": "source",
 	"dependencies": {}
