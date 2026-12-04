@@ -174,6 +174,13 @@ int hxemvideo_has_webgpu(void);
  */
 int hxemvideo_copy_frame_webgpu(int id, double texture, int width, int height);
 
+/*
+ * EM_JS functions are imports, so a call to one never pulls hxemvideo.cpp out of a static library.
+ * This reference does, for every file that includes the header.
+ */
+void hxemvideo_link(void);
+__attribute__((used)) static void (*const hxemvideo_link_ref)(void) = hxemvideo_link;
+
 #ifdef __cplusplus
 }
 #endif

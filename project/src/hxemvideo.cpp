@@ -316,3 +316,7 @@ EM_JS(int, hxemvideo_copy_frame_webgpu, (int id, double texture, int width, int 
 	}
 	return 1;
 });
+
+void hxemvideo_link(void)
+{
+}
