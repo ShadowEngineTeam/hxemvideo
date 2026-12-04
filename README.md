@@ -1,27 +1,29 @@
 # hxemvideo
 
-A Video playback for OpenFL and HaxeFlixel on Emscripten.
+![](https://img.shields.io/github/repo-size/ShadowEngineTeam/hxemvideo) ![](https://badgen.net/github/open-issues/ShadowEngineTeam/hxemvideo) ![](https://badgen.net/badge/license/MIT/green)
 
-## C API
+A Haxe/[OpenFL](https://www.openfl.org) library for video playback on Emscripten, using the browser's own video decoder.
 
-The player is built on a C API over the browser's `HTMLVideoElement`, in `project/include/hxemvideo.h`, which
-C or C++ code can use directly. Haxe code reaches it through `hxemvideo.HxEmVideo`, whose functions and constants
-drop the `hxemvideo_` and `HXEMVIDEO_` prefixes (`hxemvideo_set_src_url` is `HxEmVideo.set_src_url`).
+### Supported Platforms
 
-It covers sources (URL, Emscripten file, memory), playback, every media element event, ready and network state,
-errors, times and time ranges (buffered, seekable, played), playback rate, pitch, volume, mute, loop, autoplay,
-preload, CORS, playback quality, `canPlayType`, and copying frames to memory or straight to a WebGPU texture.
+- **Emscripten** (WebAssembly)
 
-```haxe
-import hxemvideo.HxEmVideo;
+### Installation
 
-final id:Int = HxEmVideo.create();
-HxEmVideo.set_src_url(id, 'assets/videos/intro.mp4');
-HxEmVideo.set_volume(id, 0.5);
-HxEmVideo.play(id);
-
-var event:Int;
-while ((event = HxEmVideo.poll_event(id)) != HxEmVideo.EVENT_NONE)
-	if (event == HxEmVideo.EVENT_ENDED)
-		HxEmVideo.dispose(id);
+You can install it through `Git`
+```bash
+haxelib git hxemvideo https://github.com/ShadowEngineTeam/hxemvideo.git
 ```
+
+Then add it to your **project.xml** file
+```xml
+<haxelib name="hxemvideo" if="webassembly" />
+```
+
+### Usage Example
+
+Check out the [Examples Folder](examples/) for examples on how to use this library with OpenFL, Flixel, and on its own.
+
+### Licensing
+
+**hxemvideo** is made available under the **MIT License**. Check [LICENSE](./LICENSE) for more information.

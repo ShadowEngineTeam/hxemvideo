@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+	<meta title="hxemvideo OpenFL" package="org.shadowengineteam.hxemvideo.openfl" version="1.0.0" company="ShadowEngineTeam" />
+	<app main="Main" path="export" file="Main" />
+
+	<window width="1280" height="720" background="#000000" />
+
+	<source path="source" />
+	<assets path="../assets" rename="assets" />
+
+	<haxelib name="openfl" />
+	<haxelib name="hxemvideo" />
+</project>
