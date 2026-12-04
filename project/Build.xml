@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+	<pragma once="true" />
+
+	<files id="haxe">
+		<compilerflag value="-I${haxelib:hxemvideo}/project/include" />
+	</files>
+
+	<files id="__main__">
+		<compilerflag value="-I${haxelib:hxemvideo}/project/include" />
+	</files>
+
+	<files id="hxemvideo">
+		<compilerflag value="-I${haxelib:hxemvideo}/project/include" />
+
+		<file name="${haxelib:hxemvideo}/project/src/hxemvideo.cpp" />
+	</files>
+
+	<target id="haxe">
+		<files id="hxemvideo" />
+	</target>
+</xml>

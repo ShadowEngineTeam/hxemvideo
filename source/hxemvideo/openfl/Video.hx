@@ -5,6 +5,7 @@ import haxe.Int64;
 import haxe.io.Bytes;
 import haxe.io.BytesData;
 
+import hxemvideo.HxEmVideo;
 import hxemvideo.util.typeLimit.OneOfTwo;
 
 import lime.app.Event;
@@ -26,220 +27,6 @@ using StringTools;
  */
 @:access(openfl.display3D.textures.TextureBase)
 @:access(openfl.display.BitmapData)
-@:cppFileCode("
-#include <emscripten.h>
-
-EM_JS_DEPS(hxemvideo, \"$UTF8ToString,$WebGPU\");
-
-EM_JS(int, hxemvideo_create, (), {
-	var videos = Module.hxemvideoVideos || (Module.hxemvideoVideos = [null]);
-	var video = document.createElement(\"video\");
-	video.playsInline = true;
-	video.preload = \"auto\";
-	var entry = { video: video, events: [], url: null, frame: false, canvas: null, context: null, started: false, stopped: false, copying: false, ready: null, spare: null };
-	var push = function(code) { entry.events.push(code); };
-	video.addEventListener(\"loadstart\", function() { push(1); });
-	video.addEventListener(\"playing\", function() { push(2); });
-	video.addEventListener(\"pause\", function() { if (!video.ended && !entry.stopping) push(4); });
-	video.addEventListener(\"ended\", function() { push(5); });
-	video.addEventListener(\"error\", function() { push(6); });
-	video.addEventListener(\"durationchange\", function() { push(7); });
-	video.addEventListener(\"timeupdate\", function() { push(8); });
-	video.addEventListener(\"loadedmetadata\", function() { push(9); });
-	if (video.requestVideoFrameCallback)
-	{
-		var onFrame = function() { entry.frame = true; video.requestVideoFrameCallback(onFrame); };
-		video.requestVideoFrameCallback(onFrame);
-	}
-	videos.push(entry);
-	return videos.length - 1;
-});
-
-EM_JS(void, hxemvideo_set_source, (int id, const char *url, const char *path, const unsigned char *data, int length), {
-	var entry = Module.hxemvideoVideos[id];
-	if (entry.url) URL.revokeObjectURL(entry.url);
-	entry.url = null;
-	if (url)
-	{
-		entry.video.src = UTF8ToString(url);
-	}
-	else
-	{
-		var bytes = path ? FS.readFile(UTF8ToString(path)) : HEAPU8.slice(data, data + length);
-		entry.url = URL.createObjectURL(new Blob([bytes]));
-		entry.video.src = entry.url;
-	}
-	entry.video.load();
-});
-
-EM_JS(int, hxemvideo_event, (int id), {
-	var entry = Module.hxemvideoVideos[id];
-	return entry.events.length > 0 ? entry.events.shift() : 0;
-});
-
-EM_JS(int, hxemvideo_width, (int id), { return Module.hxemvideoVideos[id].video.videoWidth; });
-EM_JS(int, hxemvideo_height, (int id), { return Module.hxemvideoVideos[id].video.videoHeight; });
-EM_JS(int, hxemvideo_gpu, (), { return Module.preinitializedWebGPUDevice ? 1 : 0; });
-
-EM_JS(int, hxemvideo_frame, (int id, unsigned char *pixels, int width, int height), {
-	var entry = Module.hxemvideoVideos[id];
-	var video = entry.video;
-	if (!entry.started) return 0;
-	if (video.readyState < 2) return 0;
-	var size = width * height * 4;
-	var copied = 0;
-	if (entry.ready)
-	{
-		if (entry.ready.length == size)
-		{
-			HEAPU8.set(entry.ready, pixels);
-			copied = 1;
-		}
-		entry.spare = entry.ready;
-		entry.ready = null;
-	}
-	if (video.requestVideoFrameCallback)
-	{
-		if (!entry.frame) return copied;
-		entry.frame = false;
-	}
-	if (entry.async === undefined) entry.async = typeof VideoFrame != \"undefined\" && typeof createImageBitmap != \"undefined\";
-	if (entry.async)
-	{
-		if (entry.copying)
-		{
-			entry.frame = true;
-			return copied;
-		}
-		entry.copying = true;
-		createImageBitmap(video, { resizeWidth: width, resizeHeight: height }).then(function(bitmap) {
-			var frame = new VideoFrame(bitmap, { timestamp: 0 });
-			bitmap.close();
-			var buffer = entry.spare && entry.spare.length == size ? entry.spare : new Uint8Array(size);
-			entry.spare = null;
-			return frame.copyTo(buffer, { format: \"RGBA\" }).then(function() {
-				frame.close();
-				entry.ready = buffer;
-			}, function(error) {
-				frame.close();
-				throw error;
-			});
-		}).catch(function() {
-			entry.async = false;
-			entry.frame = true;
-		}).finally(function() {
-			entry.copying = false;
-		});
-		return copied;
-	}
-	if (!entry.canvas || entry.canvas.width != width || entry.canvas.height != height)
-	{
-		entry.canvas = new OffscreenCanvas(width, height);
-		entry.context = entry.canvas.getContext(\"2d\", { willReadFrequently: true });
-	}
-	entry.context.drawImage(video, 0, 0, width, height);
-	HEAPU8.set(entry.context.getImageData(0, 0, width, height).data, pixels);
-	return 1;
-});
-
-EM_JS(int, hxemvideo_frame_gpu, (int id, double texture, int width, int height), {
-	var entry = Module.hxemvideoVideos[id];
-	var video = entry.video;
-	var device = Module.preinitializedWebGPUDevice;
-	if (!texture || !device || entry.gpu === false || video.videoWidth != width || video.videoHeight != height) return -1;
-	if (!entry.started || video.readyState < 2) return 0;
-	if (video.requestVideoFrameCallback)
-	{
-		if (!entry.frame) return 0;
-		entry.frame = false;
-	}
-	device.pushErrorScope(\"validation\");
-	try
-	{
-		device.queue.copyExternalImageToTexture({ source: video }, { texture: WebGPU.getJsObject(texture) }, [width, height]);
-	}
-	catch (error)
-	{
-		entry.gpu = false;
-	}
-	device.popErrorScope().then(function(error) {
-		if (error)
-		{
-			entry.gpu = false;
-			entry.frame = true;
-		}
-	});
-	if (entry.gpu === false)
-	{
-		entry.frame = true;
-		return -1;
-	}
-	return 1;
-});
-
-EM_JS(void, hxemvideo_play, (int id), {
-	var entry = Module.hxemvideoVideos[id];
-	entry.stopping = false;
-	entry.started = true;
-	entry.stopped = false;
-	entry.frame = true;
-	var promise = entry.video.play();
-	if (promise) promise.catch(function(error) { if (error.name != \"AbortError\") entry.events.push(6); });
-});
-
-EM_JS(void, hxemvideo_pause, (int id), { Module.hxemvideoVideos[id].video.pause(); });
-
-EM_JS(void, hxemvideo_resume, (int id), {
-	var entry = Module.hxemvideoVideos[id];
-	if (!entry.started || entry.stopped || entry.video.ended || !entry.video.paused) return;
-	entry.stopping = false;
-	var promise = entry.video.play();
-	if (promise) promise.catch(function(error) { if (error.name != \"AbortError\") entry.events.push(6); });
-});
-
-EM_JS(void, hxemvideo_stop, (int id), {
-	var entry = Module.hxemvideoVideos[id];
-	entry.stopping = true;
-	entry.stopped = true;
-	entry.ready = null;
-	entry.video.pause();
-	if (entry.video.readyState > 0) entry.video.currentTime = 0;
-	entry.events.push(3);
-});
-
-EM_JS(double, hxemvideo_get, (int id, int what), {
-	var video = Module.hxemvideoVideos[id].video;
-	switch (what)
-	{
-		case 0: return video.currentTime * 1000;
-		case 1: return isFinite(video.duration) ? video.duration * 1000 : -1;
-		case 2: return video.playbackRate;
-		case 3: return !video.paused && !video.ended ? 1 : 0;
-		case 4: return isFinite(video.duration) && video.seekable.length > 0 ? 1 : 0;
-	}
-	return 0;
-});
-
-EM_JS(void, hxemvideo_set, (int id, int what, double value), {
-	var video = Module.hxemvideoVideos[id].video;
-	switch (what)
-	{
-		case 0: if (video.readyState > 0) video.currentTime = value / 1000; break;
-		case 2: video.playbackRate = value; break;
-		case 5: video.volume = Math.min(Math.max(value, 0), 1); break;
-		case 6: video.loop = value != 0; break;
-	}
-});
-
-EM_JS(void, hxemvideo_dispose, (int id), {
-	var entry = Module.hxemvideoVideos[id];
-	entry.video.pause();
-	entry.video.removeAttribute(\"src\");
-	entry.video.load();
-	if (entry.url) URL.revokeObjectURL(entry.url);
-	Module.hxemvideoVideos[id] = null;
-});
-")
 @:haxe.warning("-WDeprecated")
 class Video extends Bitmap
 {
@@ -343,7 +130,7 @@ class Video extends Bitmap
 	{
 		super(new BitmapData(1, 1, true, 0x000000), NEVER, smoothing);
 
-		id = untyped __cpp__('hxemvideo_create()');
+		id = HxEmVideo.create();
 
 		Lib.current.stage.addEventListener(OpenFLEvent.ENTER_FRAME, webUpdate);
 	}
@@ -371,14 +158,15 @@ class Video extends Bitmap
 			}
 		}
 
-		setNumber(6, repeat > 0 ? 1 : 0);
+		if (id > 0)
+			HxEmVideo.set_loop(id, repeat > 0 ? 1 : 0);
 
 		if ((location is Bytes))
 		{
 			final bytes:Bytes = cast(location, Bytes);
 			final data:BytesData = bytes.getData();
 
-			untyped __cpp__('hxemvideo_set_source({0}, nullptr, nullptr, (const unsigned char *){1}->GetBase(), {2})', id, data, bytes.length);
+			HxEmVideo.set_src_memory(id, cpp.NativeArray.address(data, 0).constRaw, bytes.length);
 
 			currentMrl = null;
 
@@ -388,14 +176,14 @@ class Video extends Bitmap
 		final location:String = cast(location, String);
 
 		if (location.contains('://'))
-			untyped __cpp__('hxemvideo_set_source({0}, {1}.utf8_str(), nullptr, nullptr, 0)', id, location);
+			HxEmVideo.set_src_url(id, location);
 		else if (FileSystem.exists(location))
-			untyped __cpp__('hxemvideo_set_source({0}, nullptr, {1}.utf8_str(), nullptr, 0)', id, location);
+			HxEmVideo.set_src_file(id, location);
 		else if (Assets.exists(location))
 		{
 			final url:String = Assets.getPath(location) ?? location;
 
-			untyped __cpp__('hxemvideo_set_source({0}, {1}.utf8_str(), nullptr, nullptr, 0)', id, url);
+			HxEmVideo.set_src_url(id, url);
 		}
 		else
 			return false;
@@ -424,7 +212,8 @@ class Video extends Bitmap
 	 */
 	public function play():Bool
 	{
-		untyped __cpp__('hxemvideo_play({0})', id);
+		if (id > 0)
+			HxEmVideo.play(id);
 
 		return true;
 	}
@@ -432,19 +221,22 @@ class Video extends Bitmap
 	/** Stops playback. */
 	public function stop():Void
 	{
-		untyped __cpp__('hxemvideo_stop({0})', id);
+		if (id > 0)
+			HxEmVideo.stop(id);
 	}
 
 	/** Pauses playback. */
 	public function pause():Void
 	{
-		untyped __cpp__('hxemvideo_pause({0})', id);
+		if (id > 0)
+			HxEmVideo.pause(id);
 	}
 
 	/** Resumes playback. */
 	public function resume():Void
 	{
-		untyped __cpp__('hxemvideo_resume({0})', id);
+		if (id > 0)
+			HxEmVideo.resume(id);
 	}
 
 	/** Toggles the pause state. */
@@ -463,7 +255,7 @@ class Video extends Bitmap
 
 		if (id > 0)
 		{
-			untyped __cpp__('hxemvideo_dispose({0})', id);
+			HxEmVideo.dispose(id);
 
 			id = 0;
 		}
@@ -480,35 +272,37 @@ class Video extends Bitmap
 		if (id <= 0)
 			return;
 
-		var event:Int = untyped __cpp__('hxemvideo_event({0})', id);
+		var event:Int = HxEmVideo.poll_event(id);
 
 		while (event != 0)
 		{
 			switch (event)
 			{
-				case 1:
+				case HxEmVideo.EVENT_LOADSTART:
 					onOpening.dispatch();
-				case 2:
+				case HxEmVideo.EVENT_PLAYING:
 					onPlaying.dispatch();
-				case 3:
+				case HxEmVideo.EVENT_STOPPED:
 					onStopped.dispatch();
-				case 4:
+				case HxEmVideo.EVENT_PAUSE:
 					onPaused.dispatch();
-				case 5:
+				case HxEmVideo.EVENT_ENDED:
 					onEndReached.dispatch();
-				case 6:
-					onEncounteredError.dispatch('The browser could not play the media');
-				case 7:
+				case HxEmVideo.EVENT_ERROR:
+					onEncounteredError.dispatch(errorMessage() ?? 'The browser could not play the media');
+				case HxEmVideo.EVENT_PLAY_REJECTED:
+					onEncounteredError.dispatch('The browser would not start the media');
+				case HxEmVideo.EVENT_DURATIONCHANGE:
 					onLengthChanged.dispatch(length);
 					onMediaDurationChanged.dispatch(duration);
-				case 8:
+				case HxEmVideo.EVENT_TIMEUPDATE:
 					onTimeChanged.dispatch(time);
 					onPositionChanged.dispatch(position);
-				case 9:
-					var frameWidth:Int = untyped __cpp__('hxemvideo_width({0})', id);
-					var frameHeight:Int = untyped __cpp__('hxemvideo_height({0})', id);
+				case HxEmVideo.EVENT_LOADEDMETADATA:
+					var frameWidth:Int = HxEmVideo.get_video_width(id);
+					var frameHeight:Int = HxEmVideo.get_video_height(id);
 
-					if (webMaxHeight > 0 && frameHeight > webMaxHeight && untyped __cpp__('hxemvideo_gpu()') == 0)
+					if (webMaxHeight > 0 && frameHeight > webMaxHeight && HxEmVideo.has_webgpu() == 0)
 					{
 						frameWidth = Std.int(frameWidth * webMaxHeight / frameHeight);
 						frameHeight = webMaxHeight;
@@ -520,13 +314,13 @@ class Video extends Bitmap
 			if (id <= 0)
 				return;
 
-			event = untyped __cpp__('hxemvideo_event({0})', id);
+			event = HxEmVideo.poll_event(id);
 		}
 
 		if (bitmapData != null && bitmapData.__texture != null)
 		{
 			final texture:Float = bitmapData.__texture.__context.bgfx.getInternalTexture(bitmapData.__texture.__textureID);
-			final copied:Int = untyped __cpp__('hxemvideo_frame_gpu({0}, {1}, {2}, {3})', id, texture, bitmapData.width, bitmapData.height);
+			final copied:Int = HxEmVideo.copy_frame_webgpu(id, texture, bitmapData.width, bitmapData.height);
 
 			if (copied >= 0)
 			{
@@ -539,8 +333,7 @@ class Video extends Bitmap
 
 		if (pixels != null && pixelsArray != null && bitmapData != null && bitmapData.__texture != null)
 		{
-			final copied:Int = untyped __cpp__('hxemvideo_frame({0}, (unsigned char *){1}->GetBase(), {2}, {3})', id, pixels.getData(),
-				bitmapData.width, bitmapData.height);
+			final copied:Int = HxEmVideo.read_frame(id, cpp.NativeArray.address(pixels.getData(), 0).raw, bitmapData.width, bitmapData.height);
 
 			if (copied != 0)
 			{
@@ -582,16 +375,34 @@ class Video extends Bitmap
 	private override function __enterFrame(_):Void {}
 
 	@:noCompletion
-	private function getNumber(what:Int):Float
+	private function errorMessage():Null<String>
 	{
-		return id > 0 ? untyped __cpp__('hxemvideo_get({0}, {1})', id, what) : 0;
+		if (id <= 0)
+			return null;
+
+		final size:Int = HxEmVideo.get_error_message(id, null, 0);
+		if (size <= 0)
+			return null;
+
+		final buffer:Bytes = Bytes.alloc(size + 1);
+		HxEmVideo.get_error_message(id, cast cpp.NativeArray.address(buffer.getData(), 0).raw, size + 1);
+		return buffer.getString(0, size);
 	}
 
 	@:noCompletion
-	private function setNumber(what:Int, value:Float):Void
+	private function lengthMs():Float
 	{
-		if (id > 0)
-			untyped __cpp__('hxemvideo_set({0}, {1}, {2})', id, what, value);
+		if (id <= 0)
+			return -1;
+
+		final duration:Float = HxEmVideo.get_duration(id);
+		return Math.isFinite(duration) ? duration * 1000 : -1;
+	}
+
+	@:noCompletion
+	private function timeMs():Float
+	{
+		return id > 0 ? HxEmVideo.get_current_time(id) * 1000 : 0;
 	}
 
 	@:noCompletion
@@ -603,31 +414,32 @@ class Video extends Bitmap
 	@:noCompletion
 	private function get_duration():Int64
 	{
-		return Int64.fromFloat(Math.max(getNumber(1), -1));
+		return Int64.fromFloat(lengthMs());
 	}
 
 	@:noCompletion
 	private function get_isPlaying():Bool
 	{
-		return getNumber(3) != 0;
+		return id > 0 && HxEmVideo.get_paused(id) == 0 && HxEmVideo.get_ended(id) == 0;
 	}
 
 	@:noCompletion
 	private function get_length():Int64
 	{
-		return Int64.fromFloat(Math.max(getNumber(1), -1));
+		return Int64.fromFloat(lengthMs());
 	}
 
 	@:noCompletion
 	private function get_time():Int64
 	{
-		return Int64.fromFloat(getNumber(0));
+		return Int64.fromFloat(timeMs());
 	}
 
 	@:noCompletion
 	private function set_time(value:Int64):Int64
 	{
-		setNumber(0, Int64.toInt(value));
+		if (id > 0)
+			HxEmVideo.set_current_time(id, Int64.toInt(value) / 1000);
 
 		return value;
 	}
@@ -635,18 +447,18 @@ class Video extends Bitmap
 	@:noCompletion
 	private function get_position():Single
 	{
-		final length:Float = getNumber(1);
+		final length:Float = lengthMs();
 
-		return length > 0 ? getNumber(0) / length : 0;
+		return length > 0 ? timeMs() / length : 0;
 	}
 
 	@:noCompletion
 	private function set_position(value:Single):Single
 	{
-		final length:Float = getNumber(1);
+		final length:Float = lengthMs();
 
 		if (length > 0)
-			setNumber(0, value * length);
+			HxEmVideo.set_current_time(id, value * length / 1000);
 
 		return value;
 	}
@@ -654,13 +466,14 @@ class Video extends Bitmap
 	@:noCompletion
 	private function get_rate():Single
 	{
-		return getNumber(2);
+		return id > 0 ? HxEmVideo.get_playback_rate(id) : 1;
 	}
 
 	@:noCompletion
 	private function set_rate(value:Single):Single
 	{
-		setNumber(2, value);
+		if (id > 0)
+			HxEmVideo.set_playback_rate(id, value);
 
 		return value;
 	}
@@ -674,7 +487,8 @@ class Video extends Bitmap
 	@:noCompletion
 	private function set_volume(value:Float):Float
 	{
-		setNumber(5, value);
+		if (id > 0)
+			HxEmVideo.set_volume(id, value);
 
 		return currentVolume = value;
 	}
@@ -682,7 +496,7 @@ class Video extends Bitmap
 	@:noCompletion
 	private function get_isSeekable():Bool
 	{
-		return getNumber(4) != 0;
+		return lengthMs() > 0 && HxEmVideo.get_ranges_length(id, HxEmVideo.RANGES_SEEKABLE) > 0;
 	}
 
 }
